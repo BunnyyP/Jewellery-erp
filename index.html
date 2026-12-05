@@ -119,13 +119,15 @@ body:has(#login){background:var(--bg)}
 .lg-credit b{color:var(--gold);font-weight:700;letter-spacing:.06em}
 @media(max-width:860px){.lg{flex-direction:column}.lg-hero{flex:none;padding:34px 24px 30px}.lg-gm{width:56px;height:56px;margin-bottom:16px}.lg-gm svg{width:28px;height:28px}.lg-hero p,.lg-pills{display:none}.lg-hero .sub{margin:10px 0 0}.lg-hero .rule{display:none}.lg-pane{flex:1;padding:30px 20px 76px}}
 @media(max-width:700px){#top{padding:0 12px;gap:10px;height:60px}.rates,.hdt,.usr div{display:none}.logo b{font-size:19px}.logo small{display:none}.usr{border:none;padding:0;margin-left:auto}.shell{flex-direction:column;min-height:0}.side{top:auto;height:auto;padding:8px;background:var(--forest)}button.lo span{display:none}main{padding:16px}}
+.smck{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--ink);margin-right:14px}.smck input{width:auto;margin:0}.smrow{cursor:pointer}.smrow.on td{background:var(--gold2)}.smbulk{border-color:var(--gold);background:var(--gold2)}.smpre{white-space:pre-wrap;font:13.5px var(--fb);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}.smnote{border-color:var(--gold);background:var(--gold2)}
+main a{color:var(--head);text-decoration:underline;text-decoration-color:var(--gold)}
 #dlg{position:fixed;inset:0;background:rgba(11,41,35,.55);z-index:20;padding:10px}.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--forest);color:#FAF8F2;border:1px solid var(--gold);padding:11px 18px;border-radius:10px;z-index:30;max-width:90vw;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
 <div id="root"></div><div id="modal"></div>
 <script>
-window.alert=m=>{const t=document.createElement('div');t.className='toast';t.textContent=String(m);document.body.appendChild(t);setTimeout(()=>t.remove(),4500)};
+window.alert=m=>{const t=document.createElement('div');t.className='toast';t.textContent=String(m);t.style.bottom='calc('+(20+document.querySelectorAll('.toast').length*56)+'px + env(safe-area-inset-bottom,0px))';document.body.appendChild(t);setTimeout(()=>t.remove(),4500)};
 function ask(msg,def,isP){return new Promise(res=>{const d=document.createElement('div');d.id='dlg';d.innerHTML=tr('<div class=mb style="max-width:420px;margin-top:15vh"><p>'+e(msg)+'</p>'+(isP?'<input id=dlgi value="'+e(def||'')+'"><br><br>':'')+'<button class=pri id=dlgok>OK</button> <button id=dlgno>Cancel</button></div>');document.body.appendChild(d);const f=v=>{d.remove();res(v)};$('#dlgok').onclick=()=>f(isP?$('#dlgi').value:true);$('#dlgno').onclick=()=>f(isP?null:false);if(isP){$('#dlgi').focus();$('#dlgi').onkeydown=k=>{if(k.key=='Enter')$('#dlgok').click()}}})}
 const cfm=m=>ask(m,'',0),prm=(m,d)=>ask(m,d,1);
 const K='gehna_erp_v1',$=s=>document.querySelector(s);let db,me,view='dash';
@@ -188,10 +190,10 @@ return`<h2>Dashboard</h2><div class=cards>${[['Today’s Sales',M(sales(i=>i.dat
 <div class=box><h3>Recent Transactions</h3>${tbl(['Date','Customer','Method','Amount'],db.payments.slice(-5).reverse().map(p=>[fd(p.date),e(cn(p.cid)),p.m,M(p.amt)]))}</div>
 <div class=box><h3>Low Stock Alert</h3>${tbl(['Product','Qty'],low.map(p=>[e(p.name),`<span class=bad>${p.qty}</span>`]))}</div>`};
 // ---------- CUSTOMERS ----------
-const cf=c=>[{k:'name',l:'Customer Name',v:c.name},{k:'mob',l:'Mobile Number',v:c.mob},{k:'addr',l:'Address',v:c.addr}];
+const cf=c=>[{k:'name',l:'Customer Name',v:c.name},{k:'mob',l:'Mobile Number',v:c.mob},{k:'addr',l:'Address',v:c.addr},{k:'wao',l:'WhatsApp Offers',o:['Yes','No'],v:c.wao||'Yes'}];
 function custSave(id){return o=>{if(!o.name)return alert('Name is required')||0;if(o.mob&&!/^\d{10}$/.test(o.mob))return alert('Mobile number must be 10 digits')||0;
 if(o.mob&&db.customers.some(c=>c.mob==o.mob&&c.id!=id))return alert('This mobile number already exists')||0;return tx(()=>{if(id)Object.assign(db.customers.find(c=>c.id==id),o),aud('EDIT customer',id);else{const n=nid('C');db.customers.push({id:n,...o});aud('ADD customer',n)}})&&(rr(),1)}}
-V.cust=()=>{const q=(window.cq||'').toLowerCase();return`<h2>Customers</h2><div class=row><button class=pri onclick="frm('New Customer',cf({}),custSave())">+ Add Customer</button><input style="max-width:260px" placeholder="Search name / mobile" value="${e(window.cq||'')}" id=s_cust oninput="srch('cq',this)"></div><br>${tbl(['ID','Name','Mobile','Total Purchases','Outstanding',''],db.customers.filter(c=>((c.name||'')+' '+(c.mob||'')).toLowerCase().includes(q)).map(c=>[c.id,e(c.name),c.mob,M(db.invoices.filter(i=>i.cid==c.id&&i.st=='ok').reduce((a,i)=>a+i.total,0)),`<b class="${out(c.id)>0?'bad':''}">${M(out(c.id))}</b>`,`<button onclick="ledger('${c.id}')">Ledger</button><button onclick="frm('Edit Customer',cf(db.customers.find(x=>x.id=='${c.id}')),custSave('${c.id}'))">Edit</button><button onclick="collect('${c.id}')">Payment</button><button class=dn onclick="delCust('${c.id}')">Delete</button>`]))}`};
+V.cust=()=>{const q=(window.cq||'').toLowerCase();return`<h2>Customers</h2><div class=row><button class=pri onclick="frm('New Customer',cf({}),custSave())">+ Add Customer</button><input style="max-width:260px" placeholder="Search name / mobile" value="${e(window.cq||'')}" id=s_cust oninput="srch('cq',this)"></div><br>${tbl(['ID','Name','Mobile','Total Purchases','Outstanding',''],db.customers.filter(c=>((c.name||'')+' '+(c.mob||'')).toLowerCase().includes(q)).map(c=>[c.id,e(c.name),c.mob,M(db.invoices.filter(i=>i.cid==c.id&&i.st=='ok').reduce((a,i)=>a+i.total,0)),`<b class="${out(c.id)>0?'bad':''}">${M(out(c.id))}</b>`,`<button onclick="ledger('${c.id}')">Ledger</button><button onclick="frm('Edit Customer',cf(db.customers.find(x=>x.id=='${c.id}')),custSave('${c.id}'))">Edit</button><button onclick="collect('${c.id}')">Payment</button><button onclick="smOpen('${c.id}')">WhatsApp</button><button class=dn onclick="delCust('${c.id}')">Delete</button>`]))}`};
 async function delCust(id){if(db.invoices.some(i=>i.cid==id)||db.payments.some(p=>p.cid==id))return alert('This customer has bill / payment records and cannot be deleted');if(!await cfm('Are you sure you want to delete?'))return;tx(()=>{const c=db.customers.find(x=>x.id==id);db.customers=db.customers.filter(x=>x.id!=id);aud('DELETE customer',id+' '+c.name)});rr()}
 function ledger(id){const c=db.customers.find(x=>x.id==id);let l=[...db.invoices.filter(i=>i.cid==id&&i.st=='ok').map(i=>({ts:i.ts,d:fd(i.date),t:'Invoice '+i.no,dr:i.total,cr:0})),...db.payments.filter(p=>p.cid==id).map(p=>({ts:p.ts,d:fd(p.date),t:(p.inv?'Payment ('+p.inv+') ':'Payment / Advance ')+p.m,dr:0,cr:p.amt}))].sort((a,b)=>a.ts<b.ts?-1:1);let b=0;
 modal(`<h3>Ledger – ${e(c.name)}</h3>${tbl(['Date','Description','Debit','Credit','Balance'],l.map(x=>{b=r2(b+x.dr-x.cr);return[x.d,e(x.t),x.dr?M(x.dr):'',x.cr?M(x.cr):'',M(b)]}))}<p><b>Outstanding: ${M(out(id))}</b> ${out(id)<0?'(Advance)':''}</p>`)}
@@ -275,7 +277,7 @@ const no=B.type=='GST'?'GGJ/'+nid('GST').slice(3):'GGJ/'+nid('RB').slice(2);if(d
 inv={no,type:B.type,inter:B.inter,date:today(),ts:now(),cid,wn:B.wn||'',wm:B.wm||'',wa:B.wa||'',lines:B.lines.map(l=>({...l,amt:lc(l)})),disc:t.d,sub:t.sub,taxable:t.t,gstr:B.type=='GST'?db.cfg.gst:0,cgst:t.c,sgst:t.s,igst:t.i,gst:t.g,total:t.total,paid,methods:B.pays.filter(x=>x.a>0).map(x=>x.m+' '+M(x.a)).join(', '),st:'ok',gstin:db.cfg.gstin,hsn:'7113'};db.invoices.push(inv);
 B.pays.filter(x=>x.a>0).forEach(x=>db.payments.push({id:nid('R'),cid,amt:r2(x.a),m:x.m,date:today(),ts:now(),inv:no}));aud('INVOICE',no+' '+t.total)}))return;B=null;rr();showInv(inv.no)}
 // ---------- INVOICES ----------
-V.invs=()=>{const q=(window.iq||'').toLowerCase();return`<h2>Invoices</h2><input style="max-width:260px" placeholder="Search number / customer" value="${e(window.iq||'')}" id=s_inv oninput="srch('iq',this)"><br><br>${tbl(['No.','Date','Customer','Type','Total','Balance','Status',''],db.invoices.filter(i=>(i.no+cnI(i)).toLowerCase().includes(q)).slice().reverse().map(i=>[i.no,fd(i.date),e(cnI(i)),i.type=='GST'?'GST':'Retail',M(i.total),M(i.total-i.paid),i.st=='ok'?'<span class=ok>Active</span>':'<span class=bad>Cancel</span>',`<button onclick="showInv('${i.no}')">View</button><button onclick="dup('${i.no}')">Duplicate</button>${own()&&i.st=='ok'?`<button class=dn onclick="cancelInv('${i.no}')">Cancel</button>`:''}`]))}`};
+V.invs=()=>{const q=(window.iq||'').toLowerCase();return`<h2>Invoices</h2><input style="max-width:260px" placeholder="Search number / customer" value="${e(window.iq||'')}" id=s_inv oninput="srch('iq',this)"><br><br>${tbl(['No.','Date','Customer','Type','Total','Balance','Status',''],db.invoices.filter(i=>(i.no+cnI(i)).toLowerCase().includes(q)).slice().reverse().map(i=>[i.no,fd(i.date),e(cnI(i)),i.type=='GST'?'GST':'Retail',M(i.total),M(i.total-i.paid),i.st=='ok'?'<span class=ok>Active</span>':'<span class=bad>Cancel</span>',`<button onclick="showInv('${i.no}')">View</button><button onclick="dup('${i.no}')">Duplicate</button>${i.cid&&i.st=='ok'?`<button onclick="smOpen('${i.cid}','${i.no}')">WhatsApp</button>`:''}${own()&&i.st=='ok'?`<button class=dn onclick="cancelInv('${i.no}')">Cancel</button>`:''}`]))}`};
 function dup(no){const i=db.invoices.find(x=>x.no==no);B={...newB(),type:i.type,inter:i.inter,cid:i.cid||'W',wn:i.wn,wm:i.wm,wa:i.wa,lines:i.lines.map(l=>{const p=db.products.find(x=>x.id==l.pid);return{...l,rate:p?rateFor(p)||l.rate:l.rate}})};go('bill')}
 async function cancelInv(no){const r=await prm('Enter the reason for cancellation:');if(!r)return;tx(()=>{const i=db.invoices.find(x=>x.no==no);i.st='cancelled';i.why=r;i.cby=me.name;i.cts=now();i.lines.forEach(l=>{const p=db.products.find(x=>x.id==l.pid);if(p){p.qty+=l.q;db.stock.push({ts:now(),pid:p.id,d:l.q,t:'Cancel '+no,n:r})}});aud('CANCEL invoice',no+' '+r)});alert('Invoice cancelled; stock restored. Payments received remain as customer advance.');rr()}
 // ---------- PURCHASE ----------
@@ -598,6 +600,190 @@ const _saveBk=save;save=function(){const r=_saveBk();if(r)bkSched();return r};
 const bkClose=()=>{if(document.visibilityState!='visible'&&db&&(BK.timer||Date.now()-BK.run>60000))bkRun()};
 document.addEventListener('visibilitychange',bkClose);addEventListener('pagehide',()=>{if(db)bkRun()});
 bkInit().then(()=>setTimeout(()=>bkRun(),2500)).catch(()=>{});
+
+// ---------- SMART MESSAGES (WhatsApp) ----------
+const SMT=[['pay','Payment Reminder (outstanding dues)'],['disc','Discount / Offer'],['sale','Sale / Festival Offer'],['thanks','Welcome / Thank You after Purchase'],['scheme','Saving Scheme Instalment Reminder'],['ready','Order / Repair Ready'],['rate','Gold-Silver Rate Update'],['wish','Well Wishes (festival / birthday)'],['custom','Custom Message']];
+const SMP=['disc','sale','rate'];
+const SMD={hi:{
+pay:'नमस्ते {name} जी 🙏\n{shop} की ओर से याद दिलाना चाहते हैं कि आपका कुल बकाया {outstanding} है।\n\nबकाया बिल:\n{pending_list}\n\nकृपया जल्द भुगतान करें। धन्यवाद!',
+disc:'नमस्ते {name} जी 🙏\n{shop} में खास ऑफ़र! गहनों पर {discount_percent}% की छूट, {offer_till} तक।\n{offer_text}\nआपका स्वागत है।',
+sale:'नमस्ते {name} जी 🙏\n{shop} में सेल / त्योहार ऑफ़र!\n{offer_text}\nज़रूर पधारें।',
+thanks:'नमस्ते {name} जी 🙏\n{shop} से खरीदारी के लिए धन्यवाद! आपका बिल {invoice_no} ({invoice_date}) — राशि {invoice_amount}, जमा {paid}, शेष {balance}।\nफिर पधारिएगा!',
+scheme:'नमस्ते {name} जी 🙏\n{shop} की बचत योजना की आपकी किस्त का समय हो गया है।\n{offer_text}\nकृपया किस्त जमा करें। धन्यवाद!',
+ready:'नमस्ते {name} जी 🙏\nआपका {item} तैयार है। कृपया {shop} से आकर ले जाएँ। धन्यवाद!',
+rate:'नमस्ते {name} जी 🙏\n{shop} — आज के भाव (प्रति ग्राम):\nसोना: {gold_rate}\nचाँदी: {silver_rate}\nधन्यवाद!',
+wish:'नमस्ते {name} जी 🙏\n{shop} की ओर से आपको और आपके परिवार को {offer_text} की हार्दिक शुभकामनाएँ! 🎉\nआपका जीवन सुख-समृद्धि से भरा रहे।',
+custom:'नमस्ते {name} जी 🙏\n{shop}\n'},
+en:{
+pay:'Dear {name},\nThis is a gentle reminder from {shop}. Your total outstanding balance is {outstanding}.\n\nPending bills:\n{pending_list}\n\nKindly make the payment at your earliest convenience. Thank you!',
+disc:'Dear {name},\nSpecial offer at {shop}! Get {discount_percent}% off on jewellery, valid till {offer_till}.\n{offer_text}\nWe look forward to seeing you.',
+sale:'Dear {name},\nSale / Festival offer at {shop}!\n{offer_text}\nWe look forward to seeing you.',
+thanks:'Dear {name},\nThank you for shopping at {shop}! Your bill {invoice_no} ({invoice_date}): amount {invoice_amount}, paid {paid}, balance {balance}.\nPlease visit us again!',
+scheme:'Dear {name},\nYour saving scheme instalment at {shop} is due.\n{offer_text}\nKindly deposit your instalment. Thank you!',
+ready:'Dear {name},\nYour {item} is ready. Please collect it from {shop}. Thank you!',
+rate:'Dear {name},\n{shop} – today’s rates (per gram):\nGold: {gold_rate}\nSilver: {silver_rate}\nThank you!',
+wish:'Dear {name},\nWarm wishes on {offer_text} from all of us at {shop}! 🎉\nMay your life be full of joy and prosperity.',
+custom:'Dear {name},\n{shop}\n'}};
+const SM={type:'pay',lang:'hi',draft:null,q:'',minp:'',df:'',dt:'',disc:'',till:'',line:'',item:'',cid:'',sel:new Set(),inv:{},ed:{},only:'',pdf:{},attach:false,dues:false,bulk:null};
+const RS=n=>'₹'+(+n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const waNorm=m=>{let n=String(m||'').replace(/\D/g,'');if(n.length==12&&n.startsWith('91'))n=n.slice(2);else if(n.length==11&&n[0]=='0')n=n.slice(1);else if(n.length==13&&n.startsWith('091'))n=n.slice(3);return /^[6-9]\d{9}$/.test(n)?'91'+n:''};
+const smNum=c=>waNorm(waNo(c));
+const smCust=id=>db.customers.find(c=>c.id==id);
+const smBlocked=c=>SMP.includes(SM.type)&&c.wao=='No';
+const smLbl=t=>(SMT.find(x=>x[0]==t)||[0,t])[1];
+function smDues(cid){const inv=db.invoices.filter(i=>i.cid==cid&&i.st=='ok').slice().sort((a,b)=>(a.date+a.ts)<(b.date+b.ts)?-1:1),nos=new Set(inv.map(i=>i.no));
+let g=db.payments.filter(p=>p.cid==cid&&!(p.inv&&nos.has(p.inv))).reduce((a,p)=>a+p.amt,0),open=db.vch.filter(v=>v.t=='cust_open'&&v.party==cid).reduce((a,v)=>a+v.amt,0);
+if(open<0){g-=open;open=0}const t=Math.min(open,g);open-=t;g-=t;
+const all=inv.map(i=>{let b=i.total-db.payments.filter(p=>p.cid==cid&&p.inv==i.no).reduce((a,p)=>a+p.amt,0);if(b<0){g-=b;b=0}return{no:i.no,date:i.date,total:i.total,bal:b,lines:i.lines}});
+all.forEach(x=>{const u=Math.min(x.bal,g);x.bal=r2(x.bal-u);g-=u});
+return{open:r2(open),pend:all.filter(x=>x.bal>0.004),all:all.slice().reverse()}}
+const smInv=cid=>{const a=smDues(cid).all;return a.find(x=>x.no==SM.inv[cid])||a[0]||null};
+function smVars(c){const d=smDues(c.id),iv=smInv(c.id),r=cur(),sil=r.s999||r.silver,tp=db.invoices.filter(i=>i.cid==c.id&&i.st=='ok').reduce((a,i)=>a+i.total,0);
+const pl=[...d.pend.map(p=>p.no+' ('+fd(p.date)+'): '+RS(p.bal)),...(d.open>0.004?['Opening Balance: '+RS(d.open)]:[])].join('\n');
+return{name:c.name,mobile:c.mob||'',shop:SH,outstanding:RS(Math.max(0,out(c.id))),total_purchases:RS(tp),pending_list:pl,
+invoice_no:iv?iv.no:'',invoice_date:iv?fd(iv.date):'',invoice_amount:iv?RS(iv.total):'',paid:iv?RS(r2(iv.total-iv.bal)):'',balance:iv?RS(iv.bal):'',
+discount_percent:SM.disc,offer_till:SM.till?fd(SM.till):'',gold_rate:[r.g24&&'24K '+RS(r.g24),r.g22&&'22K '+RS(r.g22)].filter(Boolean).join(' | '),silver_rate:sil?RS(sil):'',
+item:SM.item||(iv&&iv.lines&&iv.lines[0]?iv.lines[0].name:''),offer_text:SM.line}}
+const smFill=(t,v)=>t.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+const smKey=c=>SM.type+'|'+c.id;
+const smDuesBlk=(c,v)=>{const hi=SM.lang=='hi';if(out(c.id)>0.004)return smFill((hi?'बकाया राशि: {outstanding}\n{pending_list}':'Outstanding balance: {outstanding}\n{pending_list}'),v);return hi?'आपका कोई बकाया नहीं है।':'You have no outstanding balance.'};
+const smMsg=c=>{const k=smKey(c);if(SM.ed[k]!==undefined)return SM.ed[k];const v=smVars(c);let m=smFill(SM.draft,v);if(SM.dues&&SM.type!='pay')m+='\n\n'+smDuesBlk(c,v);return m};
+function smTpl(){const f=db.cfg.wafmt&&db.cfg.wafmt[SM.type]&&db.cfg.wafmt[SM.type][SM.lang];return f!=null?f:SMD[SM.lang][SM.type]}
+const smLoad=()=>{SM.draft=smTpl()};
+function smNeed(){const t=SM.type,r=cur();
+if(t=='disc'&&!(+SM.disc>0&&SM.disc<=100&&SM.till))return'Enter Discount % (1–100) and Valid-till date';
+if((t=='sale'||t=='scheme')&&!SM.line.trim())return t=='sale'?'Enter the offer text':'Enter the instalment details';
+if(t=='wish'&&!SM.line.trim())return'Enter the occasion (e.g. Diwali, Birthday)';
+if(t=='ready'&&!SM.item.trim())return'Enter the item (order / repair)';
+if(t=='rate'&&!(r.g24||r.g22||r.silver||r.s999))return'Enter today’s rates on the Rates page first';
+return''}
+const smLast=cid=>(db.walog||[]).find(l=>l.cid==cid);
+const smRecent=(cid,t)=>{const l=(db.walog||[]).find(x=>x.cid==cid&&x.type==t);if(!l)return 0;const d=Math.round((new Date(today())-new Date(l.date))/864e5);return d<=3?d:0};
+const smRecentTxt=(cid,t)=>{const l=(db.walog||[]).find(x=>x.cid==cid&&x.type==t);if(!l)return'';const d=Math.round((new Date(today())-new Date(l.date))/864e5);return d<=3?'⚠ Same message sent '+(d?d+' day(s) ago':'today'):''};
+function smAud(){let L=db.customers.slice(),hid=0;const t=SM.type;
+if(SM.only)L=L.filter(c=>c.id==SM.only);
+if(SMP.includes(t)){const n=L.length;L=L.filter(c=>c.wao!='No');hid=n-L.length}
+if(t=='pay')L=L.filter(c=>out(c.id)>0.004);
+if(t=='thanks')L=L.filter(c=>db.invoices.some(i=>i.cid==c.id&&i.st=='ok'));
+if(t=='disc'||t=='sale'){const mp=+SM.minp||0;L=L.filter(c=>{const iv=db.invoices.filter(i=>i.cid==c.id&&i.st=='ok'),tp=iv.reduce((a,i)=>a+i.total,0),ld=iv.reduce((a,i)=>i.date>a?i.date:a,'');if(tp<mp)return false;if(SM.df&&!(ld&&ld>=SM.df))return false;if(SM.dt&&!(ld&&ld<=SM.dt))return false;return true})}
+const q=SM.q.toLowerCase();if(q)L=L.filter(c=>(c.name+' '+(c.mob||'')).toLowerCase().includes(q));
+return{L,hid}}
+function smLog(cid,type,inv){tx(()=>{(db.walog=db.walog||[]).unshift({ts:now(),date:today(),cid,type,inv:inv||''});if(db.walog.length>5000)db.walog.length=5000;aud('WHATSAPP',cid+' '+type+(inv?' '+inv:''))})}
+function smOpenChat(num,msg){const a=document.createElement('a');a.href='https://wa.me/'+num+'?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function smNote(h){const n=$('#sm_note');if(n)n.innerHTML=h?'<div class="box smnote">'+h+'</div>':''}
+// ----- render -----
+V.wa=()=>{if(SM.draft===null)smLoad();const r=cur();
+return`<h2>WhatsApp – Smart Messages</h2><p><small>Click-to-Chat: WhatsApp opens with the message ready – you press Send. A link cannot attach files by itself; for PDFs use “Send with PDF”.</small></p><div id=sm_note></div>
+<div class=box><h3>1. Message Type &amp; Format</h3><div class=fg><label>Message Type<select onchange="smType(this.value)">${SMT.map(t=>`<option value="${t[0]}" ${t[0]==SM.type?'selected':''}>${t[1]}</option>`).join('')}</select></label><label>Language<select onchange="smLang(this.value)"><option value=hi ${SM.lang=='hi'?'selected':''}>Hindi (default)</option><option value=en ${SM.lang=='en'?'selected':''}>English</option></select></label></div>
+<label>Message format (editable – placeholders are filled for each customer)<textarea id=sm_tpl rows=7 style="width:100%" oninput="smDraft(this.value)">${e(SM.draft)}</textarea></label>
+<div class=row><button class=pri onclick=smSaveFmt()>Save Format</button><button onclick=smResetFmt()>Reset</button></div>
+<p><small>Placeholders: {name} {mobile} {shop} {outstanding} {total_purchases} {pending_list} {invoice_no} {invoice_date} {invoice_amount} {paid} {balance} {discount_percent} {offer_till} {gold_rate} {silver_rate} {item} {offer_text}</small></p><div id=sm_det>${smDet()}</div></div>
+<div class=box><h3>2. Customers</h3><div class=row style="margin-bottom:8px"><label class=smck><input type=checkbox ${SM.dues||SM.type=='pay'?'checked':''} ${SM.type=='pay'?'disabled':''} onchange="smTogOpt('dues',this.checked)"> Include dues (outstanding &amp; pending bills) in the message</label><label class=smck><input type=checkbox ${SM.attach?'checked':''} onchange="smTogOpt('attach',this.checked)"> Attach invoice PDF with the message</label></div><div id=sm_flt>${smFlt()}</div><div id=sm_bulk></div><div id=sm_list>${smList()}</div></div>
+<div class=box id=sm_prev>${smPrev()}</div>`};
+function smDet(){const t=SM.type,r=cur(),i=(k,l,ty)=>`<label>${l}<input type=${ty||'text'} value="${e(SM[k])}" oninput="smSet('${k}',this.value)"></label>`;
+if(t=='disc')return'<div class=fg>'+i('disc','Discount %','number')+i('till','Valid till','date')+i('line','Custom line (optional)')+'</div>';
+if(t=='sale')return'<div class=fg>'+i('line','Offer text (e.g. Diwali sale – making charges 50% off)')+i('till','Valid till (optional)','date')+'</div>';
+if(t=='wish')return'<div class=fg>'+i('line','Occasion (e.g. Diwali / Birthday / New Year)')+'</div>';
+if(t=='scheme')return'<div class=fg>'+i('line','Instalment details (amount / due date)')+'</div>';
+if(t=='ready')return'<div class=fg>'+i('item','Item (e.g. gold ring / repair of chain)')+'</div>';
+if(t=='rate'){const old=r.date&&r.date!=today();return`<p><small>Rates used: 24K ${r.g24?RS(r.g24):'-'} | 22K ${r.g22?RS(r.g22):'-'} | Silver ${(r.s999||r.silver)?RS(r.s999||r.silver):'-'} per gram${old?' <b class=bad>⚠ these rates are from '+fd(r.date)+' – update them on the Rates page</b>':''}</small></p>`}
+if(t=='thanks')return'<p><small>Choose the invoice for each customer in the preview below.</small></p>';return''}
+function smFlt(){const t=SM.type,pr=t=='disc'||t=='sale';return`<div class=fg><label>Search<input value="${e(SM.q)}" placeholder="Name / mobile" oninput="smSet('q',this.value,1)"></label>${pr?`<label>Minimum total purchases ₹<input type=number value="${e(SM.minp)}" oninput="smSet('minp',this.value,1)"></label><label>Last purchase from<input type=date value="${e(SM.df)}" oninput="smSet('df',this.value,1)"></label><label>Last purchase to<input type=date value="${e(SM.dt)}" oninput="smSet('dt',this.value,1)"></label>`:''}</div>${SM.only?`<p><small>Showing one customer. <a href=# onclick="smSet('only','',1);return false">Show all customers</a></small></p>`:''}`}
+function smList(){const{L,hid}=smAud(),all=L.length&&L.every(c=>SM.sel.has(c.id)),n=L.filter(c=>SM.sel.has(c.id)).length;
+const rows=L.map(c=>{const num=smNum(c),last=smLast(c.id),rc=smRecentTxt(c.id,SM.type);
+return`<tr class="smrow ${SM.cid==c.id?'on':''}" onclick="smPick('${c.id}')" ondblclick="smSendOne('${c.id}')"><td><input type=checkbox ${SM.sel.has(c.id)?'checked':''} onclick="event.stopPropagation();smTog('${c.id}',this.checked)"></td><td><b>${e(c.name)}</b>${c.wao=='No'?' <small>(offers off)</small>':''}</td><td>${num?'+91 '+num.slice(2):'<b class=bad>⚠ '+e(c.mob||'No number')+'</b>'}</td><td><b class="${out(c.id)>0?'bad':''}">${M(out(c.id))}</b></td><td>${last?e(smLbl(last.type))+'<br><small>'+fd(last.date)+'</small>':'<small>–</small>'}${rc?'<br><small class=bad>'+rc+'</small>':''}</td><td><button onclick="event.stopPropagation();smSendOne('${c.id}')">Send</button><button onclick="event.stopPropagation();smHist('${c.id}')">History</button></td></tr>`}).join('');
+return`<div class=sc><table><tr><th><input type=checkbox ${all?'checked':''} onclick="smAll(this.checked)"></th><th>Customer</th><th>Mobile</th><th>Outstanding</th><th>Last Message</th><th></th></tr>${rows||'<tr><td colspan=6>No customers match this message type and filters</td></tr>'}</table></div>
+<div class=row style="margin-top:8px"><button class=pri onclick=smBulkStart()>Send to ALL selected (${n})</button></div>${hid?`<p><small>${hid} customer(s) hidden because “WhatsApp offers” is No (offer / sale / rate messages are never sent to them).</small></p>`:''}<p><small>Click a row to preview its message. Double-click a row (or press Send) to open its WhatsApp chat.</small></p>`}
+function smPrev(){const c=smCust(SM.cid);if(!c)return'<h3>3. Preview</h3><p>Select a customer in the list to see and edit their personal message.</p>';
+const d=smDues(c.id),iv=smInv(c.id),num=smNum(c),msg=smMsg(c),err=smNeed(),rc=smRecentTxt(c.id,SM.type);
+return`<h3>3. Preview – ${e(c.name)}</h3>${!num?'<p class=bad><b>⚠ Invalid or missing mobile number – this customer will be skipped.</b> (needs 10 digits starting 6–9)</p>':'<p><small>Will be sent to +91 '+num.slice(2)+'</small></p>'}${smBlocked(c)?'<p class=bad><b>⚠ WhatsApp offers = No for this customer – this message type is blocked.</b></p>':''}${err?`<p class=bad><b>⚠ ${e(err)}</b></p>`:''}${rc?`<p class=bad><b>${rc}</b></p>`:''}
+${d.all.length?`<label>Invoice<select onchange="smInvSel('${c.id}',this.value)">${d.all.map(x=>`<option value="${x.no}" ${iv&&iv.no==x.no?'selected':''}>${x.no} | ${fd(x.date)} | ${RS(x.total)} | Balance ${RS(x.bal)}</option>`).join('')}</select></label>`:'<p><small>This customer has no invoices.</small></p>'}
+<label>Message (editable for this customer only)<textarea id=sm_msg rows=8 style="width:100%" oninput="smEdit(this.value)">${e(msg)}</textarea></label>
+<div class=row><button class=pri onclick="smSendOne('${c.id}')">Send to this customer</button><button onclick="smGenBtn('${c.id}')">Generate PDF</button><button onclick="smSendPdf('${c.id}')">Send with PDF</button><button onclick=smCopy()>Copy message</button><button onclick="smEditReset('${c.id}')">Reset message</button><button onclick="smHist('${c.id}')">History</button></div>
+<p id=sm_pdfst>${smPdfSt(c.id)}</p><p><small>If WhatsApp does not open: <a id=sm_lnk target=_blank rel=noopener href="${num?'https://wa.me/'+num+'?text='+encodeURIComponent(msg):'#'}">Open WhatsApp</a> or use “Copy message”.</small></p>`}
+function smPaint(){const A=[...arguments];const m={list:'#sm_list',prev:'#sm_prev',det:'#sm_det',flt:'#sm_flt'};A.forEach(k=>{const el=$(m[k]);if(!el)return;el.innerHTML=k=='list'?smList():k=='prev'?smPrev():k=='det'?smDet():smFlt()});if(A.includes('prev'))smPre()}
+function smPdfSt(cid){if(!SM.attach)return'';const iv=smInv(cid);if(!iv)return'<small class=bad>⚠ No invoice for this customer – nothing to attach</small>';return SM.pdf[iv.no]?'<small class=ok>✓ PDF ready: Invoice-'+e(iv.no.replace(/\//g,'-'))+'.pdf – it will be sent with the message</small>':'<small>Preparing invoice PDF…</small>'}
+function smPre(){if(!SM.attach||!SM.cid)return;const iv=smInv(SM.cid);if(!iv||SM.pdf[iv.no])return;const id=SM.cid;smGen(iv.no).then(()=>{if(SM.cid==id){const el=$('#sm_pdfst');if(el)el.innerHTML=smPdfSt(id)}}).catch(x=>{const el=$('#sm_pdfst');if(el)el.innerHTML='<small class=bad>PDF failed: '+e(x.message)+'</small>'})}
+function smTogOpt(k,v){SM[k]=v;SM.ed={};smPaint('prev')}
+// ----- state handlers -----
+function smType(v){SM.type=v;SM.ed={};smLoad();rr()}
+function smLang(v){SM.lang=v;SM.ed={};smLoad();rr()}
+function smDraft(v){SM.draft=v;SM.ed={};smPaint('prev')}
+function smSaveFmt(){tx(()=>{db.cfg.wafmt=db.cfg.wafmt||{};(db.cfg.wafmt[SM.type]=db.cfg.wafmt[SM.type]||{})[SM.lang]=SM.draft;aud('WA FORMAT',SM.type+' '+SM.lang)})&&alert('Format saved for “'+smLbl(SM.type)+'” ('+(SM.lang=='hi'?'Hindi':'English')+')')}
+function smResetFmt(){tx(()=>{if(db.cfg.wafmt&&db.cfg.wafmt[SM.type])delete db.cfg.wafmt[SM.type][SM.lang];aud('WA FORMAT RESET',SM.type+' '+SM.lang)});SM.ed={};smLoad();rr();alert('Default format restored')}
+function smSet(k,v,list){SM[k]=v;SM.ed={};if(k=='only'||list){if(k=='only')smPaint('flt');smPaint('list','prev')}else smPaint('prev')}
+function smPick(id){SM.cid=id;smPaint('list','prev')}
+function smTog(id,on){on?SM.sel.add(id):SM.sel.delete(id);smPaint('list')}
+function smAll(on){smAud().L.forEach(c=>on?SM.sel.add(c.id):SM.sel.delete(c.id));smPaint('list')}
+function smInvSel(cid,no){SM.inv[cid]=no;delete SM.ed[SM.type+'|'+cid];smPaint('prev')}
+function smEdit(v){const c=smCust(SM.cid);if(!c)return;SM.ed[smKey(c)]=v;const l=$('#sm_lnk'),n=smNum(c);if(l&&n)l.href='https://wa.me/'+n+'?text='+encodeURIComponent(v)}
+function smEditReset(id){const c=smCust(id);delete SM.ed[smKey(c)];smPaint('prev')}
+function smCopy(){const t=$('#sm_msg');if(!t)return;t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>alert('Message copied'),()=>alert('Could not copy – select the text and copy it manually'));return}alert(ok?'Message copied':'Could not copy – select the text and copy it manually')}
+function smHist(id){const c=smCust(id),h=(db.walog||[]).filter(l=>l.cid==id);modal(`<h3>Message History – ${e(c.name)}</h3>${tbl(['Date','Message Type','Invoice'],h.map(l=>[fd(l.date),e(smLbl(l.type)),e(l.inv||'-')]))}`)}
+// ----- sending -----
+function smCheck(c){const err=smNeed();if(err){alert(err);return false}if(smBlocked(c)){alert('WhatsApp offers = No for '+c.name+' – this message type is blocked');return false}if(!smNum(c)){alert('⚠ Invalid or missing mobile number for '+c.name);return false}return true}
+function smSendOne(id){const c=smCust(id);if(!c||!smCheck(c))return;const iv=smInv(id);if(SM.attach&&iv)return smSendPdf(id);smOpenChat(smNum(c),smMsg(c));smLog(id,SM.type,iv&&(SM.type=='thanks'||SM.type=='pay'||SM.inv[id])?iv.no:'');alert('Chat opened for '+c.name+' – press Send in WhatsApp (logged as sent)');smPaint('list')}
+function smBulkStart(){const ids=smAud().L.filter(c=>SM.sel.has(c.id)).map(c=>c.id);if(!ids.length)return alert('Select at least one customer');const err=smNeed();if(err)return alert(err);SM.bulk={ids,i:-1,sent:0,skip:0,skipped:[],done:false,stopped:false};smBulkAdv()}
+function smBulkAdv(){const B=SM.bulk;while(++B.i<B.ids.length){const c=smCust(B.ids[B.i]);if(c&&smNum(c)&&!smBlocked(c)){smOpenChat(smNum(c),smMsg(c));smBulkPaint();return}B.skip++;B.skipped.push(c?c.name:B.ids[B.i])}B.done=true;smBulkPaint()}
+function smBulkSent(){const B=SM.bulk,c=smCust(B.ids[B.i]),iv=smInv(c.id);smLog(c.id,SM.type,SM.attach&&iv?iv.no:'');B.sent++;smBulkAdv();smPaint('list')}
+function smBulkSkip(){SM.bulk.skip++;SM.bulk.skipped.push(smCust(SM.bulk.ids[SM.bulk.i]).name);smBulkAdv()}
+function smBulkAgain(){const c=smCust(SM.bulk.ids[SM.bulk.i]);smOpenChat(smNum(c),smMsg(c))}
+function smBulkStop(){const B=SM.bulk;B.done=true;B.stopped=true;smBulkPaint()}
+function smBulkPaint(){const el=$('#sm_bulk'),B=SM.bulk;if(!el)return;if(!B){el.innerHTML='';return}
+if(B.done){const rem=B.stopped?B.ids.length-B.i-1:0;el.innerHTML=`<div class="box smbulk"><h3>${B.stopped?'Stopped':'Finished'}</h3><p><b>Sent ${B.sent}, Skipped ${B.skip}${rem>0?', Not opened '+rem:''}</b></p>${B.skipped.length?`<p><small>Skipped: ${e(B.skipped.join(', '))}</small></p>`:''}<button class=pri onclick="SM.bulk=null;smBulkPaint()">Close</button></div>`;return}
+const c=smCust(B.ids[B.i]),iv=SM.attach?smInv(c.id):null,rdy=iv&&SM.pdf[iv.no];
+el.innerHTML=`<div class="box smbulk"><h3>Customer ${B.i+1} of ${B.ids.length}: ${e(c.name)} (+${smNum(c).slice(0,2)} ${smNum(c).slice(2)})</h3><pre class=smpre>${e(smMsg(c))}</pre><div class=row><button class=pri onclick=smBulkSent()>✔ Sent → Next</button><button onclick=smBulkSkip()>⏭ Skip</button><button onclick=smBulkAgain()>🔁 Open again</button><button class=dn onclick=smBulkStop()>■ Stop</button>${iv?(rdy?`<button onclick="smSendPdf('${c.id}',1)">Share PDF (${e(iv.no)})</button>`:'<button disabled>Preparing PDF…</button>'):''}</div><p><small>Press Send in the WhatsApp chat that just opened, then click “Sent → Next”.</small></p></div>`;
+if(iv&&!rdy)smGen(iv.no).then(()=>{if(SM.bulk===B&&!B.done&&B.ids[B.i]==c.id)smBulkPaint()}).catch(x=>alert('PDF failed: '+x.message))}
+// ----- PDF (drawn on canvas, wrapped into a PDF file – no external library) -----
+function smPdfBlob(jp){const en=new TextEncoder(),parts=[],offs=[];let len=0;const push=x=>{const b=typeof x=='string'?en.encode(x):x;parts.push(b);len+=b.length},obj=(n,f)=>{offs[n]=len;push(n+' 0 obj\n');f();push('\nendobj\n')},N_=jp.length;
+push('%PDF-1.4\n');obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>push('<< /Type /Pages /Count '+N_+' /Kids ['+jp.map((_,k)=>(3+3*k)+' 0 R').join(' ')+'] >>'));
+jp.forEach((j,k)=>{const p=3+3*k,cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';obj(p,()=>push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+(p+2)+' 0 R >> >> /Contents '+(p+1)+' 0 R >>'));obj(p+1,()=>push('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream'));obj(p+2,()=>{push('<< /Type /XObject /Subtype /Image /Width '+j.w+' /Height '+j.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.b.length+' >>\nstream\n');push(j.b);push('\nendstream')})});
+const xo=len,tot=3+3*N_;push('xref\n0 '+tot+'\n0000000000 65535 f \n');for(let n=1;n<tot;n++)push(String(offs[n]).padStart(10,'0')+' 00000 n \n');push('trailer\n<< /Size '+tot+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
+async function smGen(no){if(SM.pdf[no])return SM.pdf[no];const i=db.invoices.find(x=>x.no==no);if(!i)throw Error('Invoice not found');
+const c=db.customers.find(x=>x.id==i.cid)||{name:i.wn||'Walk-in Customer',mob:i.wm||'',addr:''},T=tplCfg(),cf=db.cfg,G=i.type=='GST',gs=i.gstin||cf.gstin;
+try{await document.fonts.ready}catch(_){}
+const W=1240,H=1754,P=70,FF='Inter,"Noto Sans Devanagari","Nirmala UI","Mangal","Segoe UI",Arial,sans-serif',pages=[];let cv,x,y;
+const np=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);pages.push(cv);y=P};
+const T_=(s,px,py,o)=>{o=o||{};x.font=(o.b?'700 ':'400 ')+(o.s||22)+'px '+FF;x.fillStyle=o.c||'#252A28';x.textAlign=o.a||'left';x.fillText(String(s),px,py)};
+const fit=(s,w,o)=>{s=String(s);x.font=(o&&o.b?'700 ':'400 ')+((o&&o.s)||22)+'px '+FF;while(s.length>1&&x.measureText(s).width>w)s=s.slice(0,-2)+'…';return s};
+const wrap=(s,w,sz)=>{x.font='400 '+sz+'px '+FF;const out=[];let ln='';String(s).split(/\s+/).forEach(wd=>{const t=ln?ln+' '+wd:wd;if(x.measureText(t).width>w&&ln){out.push(ln);ln=wd}else ln=t});if(ln)out.push(ln);return out};
+const rule=(yy,c)=>{x.strokeStyle=c||'#E7E1D1';x.lineWidth=2;x.beginPath();x.moveTo(P,yy);x.lineTo(W-P,yy);x.stroke()};
+const cols=[['#',40,'c'],['Description',290,'l'],['Purity',90,'c'],['Net g',90,'r'],['Rate/g',110,'r'],['Wastage',120,'r'],['Making',110,'r'],['Stone',100,'r'],['Amount',150,'r']];
+const thead=()=>{x.fillStyle='#123D32';x.fillRect(P,y,W-2*P,44);let cx=P;cols.forEach(cl=>{const a=cl[2];T_(cl[0],a=='l'?cx+10:a=='c'?cx+cl[1]/2:cx+cl[1]-10,y+30,{b:1,s:20,c:'#FAF8F2',a:a=='l'?'left':a=='c'?'center':'right'});cx+=cl[1]});y+=44};
+np();x.fillStyle='#123D32';x.fillRect(0,0,W,12);
+T_(T.name,W/2,y+46,{b:1,s:46,c:'#123D32',a:'center'});y+=46;if(T.sub){T_(T.sub,W/2,y+34,{s:22,c:'#78817D',a:'center'});y+=34}
+const ad=[cf.addr,cf.phone?'Ph: '+cf.phone:'',gs?'GSTIN: '+gs:''].filter(Boolean).join('  |  ');T_(fit(ad,W-2*P,{s:21}),W/2,y+34,{s:21,a:'center'});y+=50;rule(y,'#C6A15B');y+=14;
+T_((G?'TAX INVOICE':'RETAIL BILL')+(i.st!='ok'?' – CANCELLED':''),W/2,y+34,{b:1,s:30,c:'#123D32',a:'center'});y+=56;
+T_('BILLED TO',P,y+20,{b:1,s:18,c:'#C6A15B'});T_((G?'INVOICE':'BILL')+' DETAILS',W/2+30,y+20,{b:1,s:18,c:'#C6A15B'});y+=48;
+T_(fit(c.name||'Walk-in Customer',500,{b:1,s:26}),P,y,{b:1,s:26});T_('No: '+i.no,W/2+30,y,{b:1,s:24});y+=36;
+T_(c.mob?'Mob: '+c.mob:'',P,y,{s:22});T_('Date: '+fd(i.date),W/2+30,y,{s:22});y+=34;
+(c.addr?wrap(c.addr,520,22).slice(0,2):[]).forEach((ln,k)=>T_(ln,P,y+k*30,{s:22}));T_('Payment: '+(i.methods||'-'),W/2+30,y,{s:22});y+=70;
+thead();let cx;
+const rowH=48,lim=()=>H-P-330;
+i.lines.forEach((l,k)=>{if(y+rowH>(k==i.lines.length-1?lim():H-P-40)){np();y=P;thead()}
+if(k%2)(x.fillStyle='#FAF8F2',x.fillRect(P,y,W-2*P,rowH));cx=P;const q=l.q>1?' ×'+l.q:'';const v=[k+1,fit(l.name+q,270,{s:21}),l.purity,l.net,N(l.rate),N(l.wval??l.net*l.rate*l.w/100*l.q),N(l.mkv??l.mk*l.q),N(l.sv??l.st*l.q),N(l.amt)];
+cols.forEach((cl,j)=>{const a=cl[2];T_(v[j],a=='l'?cx+10:a=='c'?cx+cl[1]/2:cx+cl[1]-10,y+31,{s:21,b:j==8,a:a=='l'?'left':a=='c'?'center':'right'});cx+=cl[1]});y+=rowH});
+rule(y);y+=36;
+const bal=r2(i.total-i.paid),tl=[['Sub-total',N(i.sub)],['Discount','- '+N(i.disc)]];if(G){tl.push(['Taxable Amount',N(i.taxable)]);if(i.inter)tl.push(['IGST @ '+i.gstr+'%',N(i.igst)]);else{tl.push(['CGST @ '+r2(i.gstr/2)+'%',N(i.cgst)]);tl.push(['SGST @ '+r2(i.gstr/2)+'%',N(i.sgst)])}}
+const bx=W-P-440;let ty=y;tl.forEach(r=>{T_(r[0],bx,ty,{s:22});T_(r[1],W-P,ty,{s:22,a:'right'});ty+=36});x.fillStyle='#123D32';x.fillRect(bx-10,ty-26,450,48);T_('GRAND TOTAL',bx,ty+8,{b:1,s:24,c:'#FAF8F2'});T_('₹ '+N(i.total),W-P-10,ty+8,{b:1,s:26,c:'#FAF8F2',a:'right'});ty+=60;
+T_('Paid: ₹ '+N(i.paid),bx,ty,{s:22});ty+=34;T_('Balance: ₹ '+N(bal),bx,ty,{b:1,s:24,c:bal>0?'#A8392F':'#123D32'});
+T_('Amount in Words:',P,y,{b:1,s:20});wrap(inWords(i.total),bx-P-30,21).slice(0,3).forEach((ln,k)=>T_(ln,P,y+30+k*28,{s:21}));
+y=Math.max(ty,y+130)+50;if(T.terms)wrap('Terms: '+T.terms+(G?'':' This is a non-GST retail bill and not a tax invoice.'),W-2*P,18).slice(0,4).forEach((ln,k)=>T_(ln,P,y+k*25,{s:18,c:'#78817D'}));
+T_('For '+T.name,W-P,H-P-60,{b:1,s:22,a:'right'});T_('Customer Signature',P,H-P-20,{s:20,c:'#78817D'});T_(T.sign||'Authorised Signatory',W-P,H-P-20,{s:20,c:'#78817D',a:'right'});
+if(i.st!='ok'){pages.forEach(p=>{const g=p.getContext('2d');g.save();g.translate(W/2,H/2);g.rotate(-.5);g.font='700 160px '+FF;g.fillStyle='rgba(168,57,47,.18)';g.textAlign='center';g.fillText('CANCELLED',0,0);g.restore()})}
+const jp=pages.map(p=>{const d=atob(p.toDataURL('image/jpeg',.88).split(',')[1]),b=new Uint8Array(d.length);for(let k=0;k<d.length;k++)b[k]=d.charCodeAt(k);return{w:p.width,h:p.height,b}});
+const f=new File([smPdfBlob(jp)],'Invoice-'+String(no).replace(/[\/\\]/g,'-')+'.pdf',{type:'application/pdf'});SM.pdf[no]=f;return f}
+function smDown(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}
+async function smGenBtn(cid){const iv=smInv(cid);if(!iv)return alert('This customer has no invoice');try{const f=await smGen(iv.no);smDown(f);alert('PDF generated: '+f.name)}catch(x){alert('PDF could not be created: '+x.message)}}
+async function smSendPdf(cid,bulk){const c=smCust(cid),iv=smInv(cid);if(!c||!iv)return alert('This customer has no invoice');
+if(!bulk&&!smCheck(c))return;const f=SM.pdf[iv.no];
+if(!f){try{await smGen(iv.no);alert('PDF is ready. Click “Send with PDF” again.')}catch(x){alert('PDF could not be created: '+x.message)}return}
+const msg=smMsg(c);
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:msg});if(!bulk){smLog(cid,SM.type,iv.no);smPaint('list')}return}catch(x){if(x.name=='AbortError')return}}
+smDown(f);if(!bulk)smOpenChat(smNum(c),msg);
+smNote('<b>PDF downloaded: '+e(f.name)+'.</b> In the WhatsApp chat tap the 📎 (attach) button, choose the PDF and press Send. A wa.me link cannot attach a file automatically.');if(!bulk){smLog(cid,SM.type,iv.no);smPaint('list')}}
+// ----- entry points from Customers / Invoices pages -----
+function smOpen(cid,inv){const hasInv=db.invoices.some(i=>i.cid==cid&&i.st=='ok');SM.type=inv?'thanks':out(cid)>0.004?'pay':hasInv?'thanks':'custom';SM.only=cid;SM.cid=cid;SM.sel=new Set([cid]);if(inv)SM.inv[cid]=inv;SM.ed={};SM.q='';smLoad();go('wa')}
 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 const _goH=go;go=function(v){_goH(v);hdr()};
